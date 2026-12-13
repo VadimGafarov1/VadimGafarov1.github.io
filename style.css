@@ -6,11 +6,15 @@ a{color:var(--route)}
 .bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e6e4de}
 .bar a{display:block;padding:13px 16px;font-weight:600;text-decoration:none;color:var(--ink);min-height:48px}
 main{max-width:760px;margin:0 auto;padding:14px 16px 104px}
-.brand{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:12px 16px 0}
-.brand a{display:block;padding:4px 0}
-.brand img{display:block}
-.brand a:first-child img{height:18px;width:auto}
-.brand a:last-child img{height:30px;width:auto}
+.brand{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;max-width:760px;margin:0 auto;padding:12px 16px 0}
+.brand a{display:block;min-width:0;padding:4px 0}
+.brand img{display:block;max-width:100%;height:auto}
+.brand a:first-child{justify-self:start}
+.brand a:first-child img{max-height:18px}
+.brand a.home{justify-self:center}
+.brand a.home img{max-height:34px}
+.brand a:last-child{justify-self:end}
+.brand a:last-child img{max-height:30px}
 .call{margin:12px 0 14px;padding:12px 14px;background:#f4f4f2;border-radius:12px}
 .lead+.call{margin-top:0}
 .call p{margin:0;font-size:15px;line-height:1.4;color:var(--ink2)}
@@ -65,4 +69,5 @@ details li{display:flex;gap:14px;align-items:center;padding:8px 0;font-size:16px
 .pdf{display:inline-block;margin-top:14px;font-size:15px}
 .foot{margin:26px 0 0;color:var(--ink3);font-size:14px}
 @media (max-width:420px){.card b{font-size:19px}h1{font-size:26px}}
+@media (min-width:560px){.brand a.home img{max-height:44px}}
 @media print{.nav,.bar{display:none}main{padding:0}.sheet{border:none}}
