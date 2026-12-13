@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="data:,">
+<meta name="description" content="Внутренняя оценка уборки дворов «Двор Сервис» — вход для сотрудников фирмы по логину и паролю">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png">
+
 <title>Оценка уборки</title>
 <style>
 @font-face{font-family:"Golos Text";font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/GolosText-400-cyrillic.woff2) format("woff2");unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
@@ -566,6 +571,14 @@ const PUB = (function () {
 // В открытой странице сайта этого текста нет. Пока сервер не прислал подсказку, она пуста.
 const emptyGuide = () => ({rules: [], check: [], checkTitle: "", checkNote: "", shift: "", rateTitle: "", rateNote: "", bonus: "", forma: ""});
 let GUIDE = emptyGuide(), guideState = "idle", guideError = "";   // idle — ещё не просили; loading; ready; failed
+const cleanGuide = g => {                               // из ответа берём только ожидаемое: строки и списки строк
+  const src = g && typeof g === "object" ? g : {}, o = emptyGuide(), str = v => typeof v === "string" ? v : "";
+  o.rules = Array.isArray(src.rules) ? src.rules.filter(x => typeof x === "string") : [];
+  o.check = Array.isArray(src.check) ? src.check.filter(x => Array.isArray(x) && x.length === 2 && typeof x[0] === "string" &&
+    Array.isArray(x[1]) && x[1].every(t => typeof t === "string")) : [];
+  ["checkTitle", "checkNote", "shift", "rateTitle", "rateNote", "bonus", "forma"].forEach(k => { o[k] = str(src[k]); });
+  return o;
+};
 const TYPE = {control: "Контрольный обход"};
 // Роли. Директор видит всё, ставит месячный балл и заводит аккаунты; проверяющих может быть несколько — каждый ходит
 // с контрольным обходом на любом участке; мастер участка ничего не отмечает, а смотрит итог месяца по премии дворников.
@@ -691,7 +704,13 @@ function enter() {
   sid = "tok"; try { localStorage.setItem("ocenka.sid", "tok"); } catch (e) {}
   totals = {}; logs = {}; remoteRounds = []; remoteLast = null; remoteKey = "";
   ui = freshUi(); GUIDE = emptyGuide(); guideState = "idle"; guideError = "";
-  render(); mark(null, true);           // вошли — главный экран становится началом истории (кнопка «назад» уйдёт с него на сайт)
+  // вошли — главный экран становится началом истории приложения (кнопка «назад» уйдёт с него на сайт). Если вход случился
+  // не с начала истории (например, страницу перезагрузили без входа, стоя на глубоком экране) — сначала возвращаемся к началу.
+  if (depth > 0) {
+    const seen = pops;
+    history.go(-depth);
+    setTimeout(() => { if (pops === seen) { render(); mark(null, true); } }, 400);   // история не сработала — показываем главный здесь
+  } else { render(); mark(null, true); }
   loadGuide();
 }
 function enterWith(res) {                                // вход подтверждён
@@ -719,7 +738,7 @@ let ui = {};
 try { ui = JSON.parse(sessionStorage.getItem("ocenka.ui")) || {}; } catch (e) { ui = {}; }
 ui = Object.assign(freshUi(), ui);
 ui.form = ui.form || {};
-ui.busy = false;
+ui.busy = false; ui.dirty = false;                 // правки закрепления жили только в памяти страницы — после перезагрузки их нет
 // Открыли «Оценку» заново (по ссылке с сайта, из закладки) — показываем главный экран, а не то место, где остановились в прошлый раз.
 // Страницу перезагрузили — наоборот, возвращаемся на тот же экран: начатый обход не теряется.
 {
@@ -788,11 +807,14 @@ function loadTotal(month, slug, force) {
   if (t.loading || (!force && t.list && Date.now() - t.at < 120000)) return Promise.resolve();
   t.loading = true; t.error = "";
   if (["start", "total"].includes(ui.screen)) render();
-  const page = before => api("summary", {tok: db.tok, month, area: slug, before}).then(res => {   // дворников много — итог приходит страницами
+  const tok = db.tok;
+                                    // ответ может прийти уже после выхода и нового входа — тогда он про прошлый вход и не годится
+  const page = before => api("summary", {tok, month, area: slug, before}).then(res => {   // дворников много — итог приходит страницами
+    if (tok !== db.tok) return null;
     t.list = before ? t.list.concat(res.list) : res.list; t.at = Date.now();
     return res.more && res.list.length ? page(res.list[res.list.length - 1].who) : null;
   });
-  return page("").catch(e => { if (!t.list) t.error = e.message; if (e.stale) expire(); })
+  return page("").catch(e => { if (tok !== db.tok) return; if (!t.list) t.error = e.message; if (e.stale) expire(); })
     .then(() => { t.loading = false; if (["start", "total"].includes(ui.screen)) render(); });
 }
 function loadLog(month, slug, who) {
@@ -800,9 +822,11 @@ function loadLog(month, slug, who) {
   if (L.loading || L.log) return Promise.resolve();
   L.loading = true; L.error = "";
   if (ui.screen === "worker") render();
-  return api("log", {tok: db.tok, month, area: slug, who})
-    .then(res => { L.log = res; })
-    .catch(e => { L.error = e.message; if (e.stale) expire(); })
+  const tok = db.tok;
+                                    // ответ может прийти уже после выхода и нового входа — тогда он про прошлый вход и не годится
+  return api("log", {tok, month, area: slug, who})
+    .then(res => { if (tok === db.tok) L.log = res; })
+    .catch(e => { if (tok !== db.tok) return; L.error = e.message; if (e.stale) expire(); })
     .then(() => { L.loading = false; if (ui.screen === "worker") render(); });
 }
 function workerOf(who) { const t = totals[ui.month + "|" + areaNow()]; return !!t && !!t.list && t.list.find(w => w.who === who) || null; }
@@ -839,7 +863,7 @@ function viewLogin() {
 }
 
 // строка «На что смотреть при обходе» — подсказка проверяющему и директору (в приложении, после входа)
-const guideRow = () => `<button data-action="go" data-screen="guide"><span class="item"><b>На что смотреть при обходе</b><small>как отмечать и что считать недочётом</small></span><span class="arrow">→</span></button>`;
+const guideRow = () => (!REMOTE && !DATA.guide) ? "" : `<button data-action="go" data-screen="guide"><span class="item"><b>На что смотреть при обходе</b><small>как отмечать и что считать недочётом</small></span><span class="arrow">→</span></button>`;
 
 function viewStart() {
   const m = me(), who = `Вы вошли: <b>${esc(m.name)}</b> · ${ROLE[m.role]}${m.area ? " · " + esc(AREA[m.area].name) : ""}`;
@@ -876,16 +900,16 @@ function viewGuide() {
       <div class="gopts">${c.opts.map(o => `<div class="${o.g ? "g" : "b"}">${o.t}</div>`).join("")}</div>
       ${shots.length ? `<div class="gshots">${shots.map(([cap, src]) => `<figure><img src="${esc(src)}" alt="${c.label}: ${cap}" loading="lazy"><span>${cap}</span></figure>`).join("")}</div>` : ""}</section>`;
   }).join("");
-  const check = GUIDE.check.map(([t, xs]) => `<li><b>${t}</b><ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul></li>`).join("");
+  const check = GUIDE.check.map(([t, xs]) => `<li><b>${esc(t)}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></li>`).join("");
   const rate = [5, 4, 3, 2, 1, 0].map(k => `<div><b>${k}</b><span>${SHARE[k]} %</span><p>${SHARE_TEXT[k]}</p></div>`).join("");
   const director = me().role === "director";
   const text = guideState === "ready" ? `
-    <h2>Как отмечать</h2><ul class="rules">${GUIDE.rules.map(x => `<li>${x}</li>`).join("")}</ul>
-    <h2>${GUIDE.checkTitle}</h2>
-    <p class="meta">${GUIDE.checkNote}</p>
-    <ul class="check">${check}</ul><p class="note">${GUIDE.shift}</p>
-    ${director ? `<h2>${GUIDE.rateTitle}</h2><p class="under">${GUIDE.rateNote}</p><div class="rate">${rate}</div>
-      <p class="note">${GUIDE.bonus}</p><p class="note">${GUIDE.forma}</p>` : ""}`
+    <h2>Как отмечать</h2><ul class="rules">${GUIDE.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <h2>${esc(GUIDE.checkTitle)}</h2>
+    <p class="meta">${esc(GUIDE.checkNote)}</p>
+    <ul class="check">${check}</ul><p class="note">${esc(GUIDE.shift)}</p>
+    ${director ? `<h2>${esc(GUIDE.rateTitle)}</h2><p class="under">${esc(GUIDE.rateNote)}</p><div class="rate">${rate}</div>
+      <p class="note">${esc(GUIDE.bonus)}</p><p class="note">${esc(GUIDE.forma)}</p>` : ""}`
     : guideState === "loading" ? '<p class="under">Подсказка загружается…</p>'
     : `<p class="under">${esc(guideError ? "Не получилось загрузить подсказку. " + guideError : "Подсказка пока не загрузилась.")}</p>
       <button class="btn ghost" data-action="guide-retry">Попробовать ещё раз</button>`;
@@ -897,16 +921,21 @@ function viewGuide() {
 function loadGuide() {                                   // подсказка — с сервера после входа, тому, кто ходит с обходами
   const m = me();
   if (guideState === "loading" || guideState === "ready" || !m || !CAN[m.role]) return;
+  const tok = db.tok;
+                                    // ответ может прийти уже после выхода и нового входа — тогда он про прошлый вход и не годится
   guideState = "loading"; guideError = "";
-  api("guide", {tok: db.tok}).then(g => {
-    GUIDE = Object.assign(emptyGuide(), g || {});
+  if (ui.screen === "guide") render();                   // экран уже открыт — сразу показать «загружается», а не прежнее состояние
+  api("guide", {tok}).then(g => {
+    if (tok !== db.tok) return;
+    GUIDE = cleanGuide(g);
     guideState = GUIDE.rules.length ? "ready" : "failed";
     if (guideState === "failed") guideError = "Сервер прислал пустую подсказку.";
   }, e => {
+    if (tok !== db.tok) return;                          // в том числе «Вход устарел» прошлого входа: нового входа он не касается
     guideState = "failed";
     guideError = /Неизвестный запрос/.test(e.message) ? "Сервер оценки ещё не обновлён — подсказка появится после его обновления." : e.message;
     if (e.stale) expire();
-  }).finally(() => { if (ui.screen === "guide") render(); });
+  }).finally(() => { if (tok === db.tok && ui.screen === "guide") render(); });
 }
 
 function monthBar() {
@@ -1144,7 +1173,7 @@ function render() {
     if (["houses", "house", "summary"].includes(ui.screen) && !cur()) ui.screen = "start";
     if (ui.screen === "house" && !HOUSES[ui.houseId]) ui.screen = "houses";
     if (["total", "score", "names", "accounts"].includes(ui.screen) && m.role !== "director") ui.screen = "start";
-    if (ui.screen === "guide" && !CAN[m.role]) ui.screen = "start";
+    if (ui.screen === "guide" && (!CAN[m.role] || (!REMOTE && !DATA.guide))) ui.screen = "start";
     if (ui.screen === "account" && !ui.self && m.role !== "director") ui.screen = "start";
   }
   if (m && ["start", "total"].includes(ui.screen) && (m.role === "master" || ui.screen === "total")) {   // итог месяца — свежий или из памяти
@@ -1191,6 +1220,12 @@ function go(screen, replace) {                             // replace — зан
   if (screen !== ui.screen) ui.err = "";
   const from = ui.screen, st = HS(), same = screen === from;
   ui.screen = screen;
+  if (!replace && screen === "start" && depth > 0) {     // главный экран — всегда начало истории приложения: возвращаемся по истории, записей не добавляем
+    const seen = pops;
+    history.go(-depth);
+    setTimeout(() => { if (pops === seen) { render(); after(screen); settle(); } }, 400);   // история не сработала — просто показать экран
+    return;
+  }
   if (!replace && st && !same && st.from === screen) {   // возвращаемся туда, откуда пришли: новой записи не нужно, история не растёт
     const seen = pops;
     history.back();
@@ -1243,8 +1278,10 @@ function toast(text) {
 function jsonp(src, cb) {
   return new Promise(resolve => {
     const s = document.createElement("script");
-    window[cb] = x => { resolve(x); s.remove(); delete window[cb]; };
-    s.onerror = () => { resolve(null); s.remove(); };
+    const done = x => { clearTimeout(timer); resolve(x); s.remove(); delete window[cb]; };
+    window[cb] = x => done(x);
+    s.onerror = () => done(null);
+    const timer = setTimeout(() => done(null), 15000);  // запрос завис (слабая связь) — через 15 с считаем, что ответа не было
     s.src = src;
     document.head.appendChild(s);
   });
@@ -1289,24 +1326,27 @@ let syncing = false;
 async function sync() {                                 // отправить законченные обходы, которые сервер ещё не принял
   if (!REMOTE || syncing) return;
   syncing = true;
+  let tok = "";
   try {
     for (const id of db.outbox.slice()) {
       const r = db.done.find(x => x.id === id);
       if (!r) { db.outbox = db.outbox.filter(x => x !== id); continue; }
       if (!db.tok) break;                               // сотрудник вышел: дождёмся его входа
-      await call("round", {tok: db.tok, round: payload(r)});
+      tok = db.tok;
+      await call("round", {tok, round: payload(r)});
       r.sent = new Date().toISOString(); r.error = "";
       db.outbox = db.outbox.filter(x => x !== id); save();
       if (["done", "saved", "start"].includes(ui.screen)) render();
     }
   } catch (e) {
     const r = db.done.find(x => db.outbox.includes(x.id));
+    if (tok !== db.tok) return;                          // ответ прошлого входа: нового входа он не касается
     if (r) r.error = e.message;
     save();
     if (e.stale) expire();
     if (ui.screen === "done" || ui.screen === "saved") render();
   }
-  syncing = false;
+  finally { syncing = false; }                           // в том числе после раннего выхода выше
 }
 let remoteRounds = [], remoteLast = null, remoteMore = false, remoteLoading = false, remoteError = "", remoteKey = "", remoteTried = false;   // обходы с сервера — в памяти
 async function loadSaved(more) {
@@ -1316,23 +1356,28 @@ async function loadSaved(more) {
   if (more && key !== remoteKey) more = false;
   if (!more) { remoteKey = key; remoteRounds = []; remoteLast = null; remoteTried = false; }
   remoteLoading = true; remoteError = ""; if (ui.screen === "saved") render();
+  const tok = db.tok;
+                                    // ответ может прийти уже после выхода и нового входа — тогда он про прошлый вход и не годится
   try {
-    const res = await call("rounds", {tok: db.tok, since, until, before: more && remoteLast ? {started: remoteLast.started, id: remoteLast.id} : {}});
+    const res = await call("rounds", {tok, since, until, before: more && remoteLast ? {started: remoteLast.started, id: remoteLast.id} : {}});
+    if (tok !== db.tok) throw {gone: true};
     const kept = res.rounds.filter(r => r.type !== "guest");      // отметки жителей по старым правилам остались в таблице, но это не обходы
     remoteRounds = more ? remoteRounds.concat(kept) : kept; remoteLast = res.rounds.length ? res.rounds[res.rounds.length - 1] : null;
     remoteMore = res.more; remoteTried = true;
-  } catch (e) { if (!more) remoteRounds = []; remoteMore = false; remoteError = e.message; if (e.stale) expire(); }
+  } catch (e) { if (!e.gone) { if (!more) remoteRounds = []; remoteMore = false; remoteError = e.message; if (e.stale) expire(); } }
   remoteLoading = false; if (ui.screen === "saved") render();
 }
 async function loadAccounts() {                         // список аккаунтов — директору
   if (!REMOTE || !me() || me().role !== "director" || db.accts) return;
-  try { db.accts = await call("accounts", {tok: db.tok}); save(); }
-  catch (e) { if (e.stale) expire(); else toast(e.message); }
+  const tok = db.tok;
+  try { const res = await call("accounts", {tok}); if (tok === db.tok) { db.accts = res; save(); } }
+  catch (e) { if (tok !== db.tok) return; if (e.stale) expire(); else toast(e.message); }
   if (ui.screen === "accounts") render();
 }
 async function checkSession() {                         // после перезагрузки: действителен ли ещё ключ входа
-  try { const res = await api("me", {tok: db.tok}); db.user = res.user; applyNames(res.names); save(); loadGuide(); }   // нет связи — работаем с тем, что было
-  catch (e) { if (e.stale) expire(); }
+  const tok = db.tok;
+  try { const res = await api("me", {tok}); if (tok !== db.tok) return; db.user = res.user; applyNames(res.names); save(); loadGuide(); }   // нет связи — работаем с тем, что было
+  catch (e) { if (e.stale && tok === db.tok) expire(); }
   render(); sync();
 }
 
@@ -1386,7 +1431,7 @@ document.addEventListener("click", e => {
   else if (act === "peek") { const p = document.getElementById("pass"); p.type = p.type === "password" ? "text" : "password"; b.textContent = p.type === "password" ? "Показать пароль" : "Скрыть пароль"; }
   else if (act === "login") return run(async () => { enterWith(await api("login", {login: val("login"), pass: val("pass")})); ui.form.pass = ""; save(); });
   else if (act === "logout") leave();
-  else if (act === "guide-retry") { guideState = "idle"; guideError = ""; loadGuide(); render(); }
+  else if (act === "guide-retry") { guideState = "idle"; guideError = ""; loadGuide(); }
   else if (act === "month") { ui.month = shiftMonth(ui.month, +b.dataset.k); render(); if (ui.screen === "saved") loadSaved(false); else loadTotal(ui.month, areaNow()); }
   else if (act === "reload") { if (ui.screen === "saved") loadSaved(false); else loadTotal(ui.month, areaNow(), true); }
   else if (act === "worker") { ui.who = b.dataset.who; go("worker"); }
