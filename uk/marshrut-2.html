@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Маршруты для водителей спецтехники, оценка уборки дворов и стандарт уборки. Двор Сервис и УК ЖКХ Московский.">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
@@ -21,7 +23,9 @@
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-<div class="brand"><a href="https://web.max.ru/-68753858221513" target="_blank" rel="noopener"><img src="/img/ds.png" alt="Двор Сервис в MAX"></a><a class="home" href="/"><img src="/img/ds_logo.png" alt="Двор Сервис — на главную"></a><a href="https://web.max.ru/-70018790233482" target="_blank" rel="noopener"><img src="/img/uk.png" alt="УК ЖКХ Московский в MAX"></a></div>
+<div class="brand"><a href="https://web.max.ru/-68753858221513" target="_blank" rel="noopener"><img src="/img/ds.png" width="118" height="18" alt="Двор Сервис в MAX"></a><a class="home" href="/"><img src="/img/ds_logo.png" width="105" height="30" alt="Двор Сервис — на главную"></a><a href="https://web.max.ru/-70018790233482" target="_blank" rel="noopener"><img src="/img/uk.png" width="110" height="30" alt="УК ЖКХ Московский в MAX"></a></div>
+
+<nav class="tabs" aria-label="Разделы сайта"><div><a href="/#uchastki" aria-current="page">Маршруты</a><a href="/pamyatka/">Водителям</a><a href="/standard/">Стандарт</a><a href="/ocenka/">Оценка</a></div></nav>
 
 <div class="bar"><a href="./">← Участок УК</a></div>
 
@@ -36,6 +40,24 @@
 <a class="pdf" href="pdf/marshrut-2.pdf">Лист в PDF — для печати</a>
 </main>
 <nav class="nav"><a class="ghost" href="marshrut-1.html">← Маршрут 1</a><a href="marshrut-3.html">Маршрут 3 →</a></nav>
-
-</body>
+<script>(function(){var d=document.documentElement;
+try{                                            /* «назад» возвращает туда, где остановились: браузер делает это сам; если страница догрузилась позже — возвращаем сами */
+var key="ds.scroll:"+location.pathname,nav=(performance.getEntriesByType("navigation")[0]||{}).type,y=+sessionStorage.getItem(key)||0;
+var save=function(){try{sessionStorage.setItem(key,String(Math.round(scrollY)))}catch(e){}};
+if(nav==="back_forward"&&!location.hash&&y){var n=0;(function wait(){
+if(Math.abs(scrollY-y)<8||++n>90)return;
+if(d.scrollHeight>=y+innerHeight){var s=d.style.scrollBehavior;d.style.scrollBehavior="auto";scrollTo(0,y);d.style.scrollBehavior=s;return}
+requestAnimationFrame(wait)})()}
+var t;addEventListener("scroll",function(){if(!t)t=setTimeout(function(){t=0;save()},200)},{passive:true});
+addEventListener("pagehide",save);
+}catch(e){}
+var b=document.createElement("button"),nav=document.querySelector(".nav"),slow=matchMedia("(prefers-reduced-motion: reduce)");
+b.type="button";b.className="top-btn";b.setAttribute("aria-label","Наверх");                        /* «Наверх» — над нижней строкой листов, если она есть */
+b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+if(nav)b.style.bottom=nav.offsetHeight+14+"px";
+b.addEventListener("click",function(){scrollTo({top:0,behavior:slow.matches?"auto":"smooth"})});
+document.body.appendChild(b);
+var upd=function(){d.classList.toggle("scrolled",scrollY>6);b.classList.toggle("show",scrollY>600)};
+addEventListener("scroll",upd,{passive:true});upd();
+})();</script></body>
 </html>
