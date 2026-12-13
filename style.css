@@ -24,15 +24,15 @@ b,strong{font-weight:600}
        border-bottom:3px solid transparent;color:var(--ink2);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 .tabs a[aria-current]{color:var(--ink);border-color:var(--green)}
 main{max-width:760px;margin:0 auto;padding:18px 18px 104px}
-.brand{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;max-width:1280px;margin:0 auto;padding:12px 18px 0}
-.brand a{display:block;min-width:0;padding:4px 0}
-.brand img{display:block;max-width:100%;height:auto}
+.brand{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;max-width:1280px;margin:0 auto;padding:10px 18px 0}
+.brand a{display:block;min-width:0;padding:2px 0}
+.brand img{display:block;width:auto;height:auto;max-width:100%}
 .brand a:first-child{justify-self:start}
-.brand a:first-child img{max-height:18px}
+.brand a:first-child img{height:13px}
 .brand a.home{justify-self:center}
-.brand a.home img{max-height:30px}
+.brand a.home img{height:24px}
 .brand a:last-child{justify-self:end}
-.brand a:last-child img{max-height:30px}
+.brand a:last-child img{height:22px}
 .call{margin:12px 0 14px;padding:14px 16px;background:var(--soft);border-radius:16px}
 .lead+.call{margin-top:0}
 .call p{margin:0;font-size:16px;line-height:1.4;color:var(--ink2)}
@@ -172,7 +172,7 @@ details li{display:flex;gap:14px;align-items:center;padding:8px 0;font-size:16px
 @media (min-width:760px){.alist{grid-template-columns:1fr 1fr;column-gap:44px}.dests{grid-template-columns:repeat(3,1fr)}
   .dest b{font-size:clamp(26px,2.6vw,36px)}.areas{padding-top:26px}.tabs a{flex:0 0 auto;min-width:160px;padding:10px 12px 8px;font-size:17px}}
 @media (max-width:359px){.tabs a{font-size:14px;padding-left:3px;padding-right:3px}}
-@media (min-width:560px){.brand a.home img{max-height:38px}}
+@media (min-width:560px){.brand a:first-child img{height:14px}.brand a.home img{height:28px}.brand a:last-child img{height:24px}}
 
 /* ---- базовые удобства, которые принято делать на любом сайте ---- */
 html{-webkit-tap-highlight-color:transparent}
