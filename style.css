@@ -58,7 +58,36 @@ h3{font-size:21px;line-height:1.2;margin:0;font-weight:800}
 .meta{margin:0 0 12px;font-size:22px;font-weight:800;line-height:1.2}
 .meta span{display:block;font-size:17px;font-weight:400;color:var(--ink2);margin-top:4px}
 .note{margin:14px 0 0;padding:12px 14px;background:var(--soft);border-radius:12px;color:var(--ink2);font-size:16px}
-.hint{margin:0;font-size:15px;color:var(--ink3)}
+.hint{margin:0;font-size:15px;color:var(--ink2)}
+/* карта маршрута с движением погрузчика: та же картинка листа, поверх — где уже проехали, и сама машина; кнопки под картой */
+.rmap{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+.rframe{position:relative;overflow:hidden;border-radius:11px 11px 0 0}
+.rmap .sheet{margin:0;border:0;border-radius:0}
+.trk{position:absolute;top:0;left:0;width:100%;height:100%;display:block;pointer-events:none}
+.alive{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ldr{filter:drop-shadow(0 2px 3px rgba(21,24,27,.42))}
+.anim{padding:12px}
+.arow{display:flex;gap:8px;align-items:center}
+.arow .play{flex:1;min-width:0;max-width:380px}
+.arow.scrub{margin-top:10px}
+.abtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border:0;border-radius:14px;
+      background:var(--green);color:#fff;font-family:inherit;font-weight:600;font-size:17px;line-height:1.2;cursor:pointer;transition:transform .1s}
+.abtn svg{flex:none;width:20px;height:20px}
+.abtn:active{transform:scale(.97)}
+.abtn.ico{width:46px;padding:0;background:var(--soft);color:var(--ink)}
+.play .i-pause{display:none}
+.play.on .i-play{display:none}
+.play.on .i-pause{display:block}
+.aspeed{display:flex;gap:2px;padding:2px;border-radius:14px;background:var(--soft)}
+.aspeed button{min-width:46px;min-height:42px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--ink2);
+               font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.aspeed button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(21,24,27,.14)}
+.ascr{flex:1;min-width:0;height:40px;margin:0;padding:0;accent-color:var(--green);cursor:pointer}
+.astat{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-top:10px;font-size:15px;line-height:1.4;color:var(--ink2)}
+.astatus{min-width:0}
+.adl{display:flex;gap:14px;flex:none;flex-wrap:wrap}
+.adl a{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:600;text-decoration:none;white-space:nowrap}
+.adl a svg{width:18px;height:18px;flex:none}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eef1ef}
 .rows .no{flex:none;width:32px;height:32px;border:3px solid var(--c);border-radius:50%;color:var(--c);font-weight:900;font-size:16px;
@@ -85,12 +114,12 @@ details li{display:flex;gap:14px;align-items:center;padding:8px 0;font-size:16px
 .house{width:22px;height:13px;border-radius:2px;font-style:normal}
 .house.a{background:#cfdcf5;border:1px solid #8fa8da}
 .house.b{background:#e7e4dd;border:1px solid #cbc7bd}
-.pdf{display:inline-block;margin-top:16px;font-size:15px;font-weight:600}
+.pdf{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;font-size:15px;font-weight:600}
 .foot{margin:28px 0 0;color:var(--ink3);font-size:14px}
 /* главная */
 .home{max-width:1280px;margin:0 auto;padding:0 0 8px}
 .hero{position:relative;overflow:hidden;background:var(--green);color:#fff}
-.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 .scene.off *{animation-play-state:paused!important}
 .copy{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:28px 20px 0}
 .space{height:clamp(230px,44vw,460px)}
@@ -203,4 +232,4 @@ html.scrolled .tabs{box-shadow:0 8px 20px rgba(21,24,27,.08)}                 /*
 }
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}.top-btn{transition:none}}
-@media print{.nav,.bar,.tabs,.top-btn{display:none}main{padding:0}.sheet{border:none}}
+@media print{.nav,.bar,.tabs,.top-btn{display:none}main{padding:0}.sheet{border:none}.anim,.trk{display:none}.rmap{border:none}}
